@@ -24,6 +24,9 @@ monty_sampler_hmc <- function(epsilon = 0.015, n_integration_steps = 10,
                               vcv = NULL, debug = FALSE) {
   if (!is.null(vcv)) {
     check_vcv(vcv, call = environment())
+    vcv_inverse <- solve(vcv)
+  } else {
+    vcv_inverse <- NULL
   }
   assert_scalar_size(n_integration_steps, allow_zero = FALSE)
   assert_scalar_numeric(epsilon)
@@ -32,6 +35,7 @@ monty_sampler_hmc <- function(epsilon = 0.015, n_integration_steps = 10,
   control <- list(epsilon = epsilon,
                   n_integration_steps = n_integration_steps,
                   vcv = vcv,
+                  vcv_inverse = vcv_inverse,
                   debug = debug)
 
   properties <- monty_sampler_properties(
@@ -76,14 +80,20 @@ sampler_hmc_step <- function(state_chain, state_sampler, control, model, rng) {
 
   ## Compute kinetic energy at the start; we'll compare with this later at
   ## the acceptance test.
-  energy0 <- hmc_kinetic_energy(v)
+  energy0 <- hmc_kinetic_energy(v, control$vcv_inverse)
 
+  
   ## Make a half step for momentum at the beginning
   v <- v + control$epsilon * gradient(pars) / 2
 
   for (i in seq_len(control$n_integration_steps)) {
     ## Make a full step for the position
-    theta <- theta + control$epsilon * v
+    if (is.null(control$vcv_inverse)) {
+      ## vcv is identity matrix, so inverse is too
+      theta <- theta + control$epsilon * v
+    } else {
+      theta <- theta + control$epsilon * drop(control$vcv_inverse %*% v)
+    }
     pars <- state_sampler$transform$rn2model(theta)
     ## Make a full step for the momentum, except at end of trajectory
     if (i != control$n_integration_steps) {
@@ -103,7 +113,7 @@ sampler_hmc_step <- function(state_chain, state_sampler, control, model, rng) {
   ## reference v again.
 
   density_next <- model$density(pars)
-  energy_next <- hmc_kinetic_energy(v)
+  energy_next <- hmc_kinetic_energy(v, control$vcv_inverse)
 
   ## Accept or reject the state at end of trajectory, returning
   ## either the position at the end of the trajectory or the initial
@@ -329,9 +339,13 @@ dilogit_bounded <- function(x, a, b) {
 }
 
 
-hmc_kinetic_energy <- function(v) {
+hmc_kinetic_energy <- function(v, vcv_inverse) {
   if (length(dim(v)) < 2) {
-    sum(v^2) / 2
+    if (is.null(vcv_inverse)) {
+      sum(v^2) / 2
+    } else {
+      drop(t(v) %*% vcv_inverse %*% v) / 2
+    }
   } else {
     colSums(v^2) / 2
   }
