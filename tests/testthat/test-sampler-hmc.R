@@ -223,6 +223,21 @@ test_that("can't use hmc with stochastic models", {
 
 
 test_that("can run hmc model simultaneously", {
+  # 1d example
+  m <- ex_simple_gamma1()
+  sampler <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10,
+                               vcv = matrix(10))
+  
+  set.seed(1)
+  res1 <- monty_sample(m, sampler, 200, n_chains = 3)
+  
+  set.seed(1)
+  runner <- monty_runner_simultaneous()
+  res2 <- monty_sample(m, sampler, 200, n_chains = 3, runner = runner)
+  expect_equal(res1, res2)
+  
+  
+  # 2d example
   m <- monty_example("banana")
   sampler <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10)
   runner <- monty_runner_simultaneous()
