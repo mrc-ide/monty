@@ -12,13 +12,13 @@ test_that("can used assert_named_with", {
   
   row_nms <- letters[1:5]
   y <- array(0, c(5, 1), dimnames = list(row_nms, NULL))
-  expect_no_error(assert_named_with(y, row_nms, type = "rownames"))
-  expect_no_error(assert_named_with(unname(y), row_nms, type = "rownames",
+  expect_no_error(assert_named_with(y, row_nms, type = "row names"))
+  expect_no_error(assert_named_with(unname(y), row_nms, type = "row names",
                                     required = FALSE))
   expect_error(
-    assert_named_with(unname(y), row_nms, type = "rownames", required = TRUE),
-    "Unexpected rownames for")
+    assert_named_with(unname(y), row_nms, type = "row names", required = TRUE),
+    "Unexpected row names for")
   expect_error(
-    assert_named_with(y, toupper(row_nms), type = "rownames", required = TRUE),
-    "Unexpected rownames for")
+    assert_named_with(y, toupper(row_nms), type = "row names", required = TRUE),
+    "Unexpected row names for")
 })
