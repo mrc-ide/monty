@@ -347,7 +347,11 @@ hmc_kinetic_energy <- function(v, vcv_inverse) {
       drop(t(v) %*% vcv_inverse %*% v) / 2
     }
   } else {
-    colSums(v^2) / 2
+    if (is.null(vcv_inverse)) {
+      colSums(v^2) / 2
+    } else {
+      apply(v, 2, function (x) drop(t(x) %*% vcv_inverse %*% x) / 2)
+    }
   }
 }
 
