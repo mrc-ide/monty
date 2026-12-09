@@ -255,6 +255,28 @@ test_that("can print information about simple models", {
                fixed = TRUE, all = FALSE)
   expect_match(res$messages, "can be directly sampled from",
                fixed = TRUE, all = FALSE)
+  
+  m <- ex_stochastic()
+  res <- evaluate_promise(withVisible(print(m)))
+  expect_mapequal(res$result, list(value = m, visible = FALSE))
+  expect_match(res$messages, "<monty_model>",
+               fixed = TRUE, all = FALSE)
+  expect_match(res$messages, "Model has 1 parameter: 'x'",
+               fixed = TRUE, all = FALSE)
+  expect_match(res$messages, "is stochastic",
+               fixed = TRUE, all = FALSE)
+  
+  m <- monty_model(list(density = function(x) dnorm(x, log = TRUE),
+                        parameters = "a",
+                        observer = monty_observer(identity)))
+  res <- evaluate_promise(withVisible(print(m)))
+  expect_mapequal(res$result, list(value = m, visible = FALSE))
+  expect_match(res$messages, "<monty_model>",
+               fixed = TRUE, all = FALSE)
+  expect_match(res$messages, "Model has 1 parameter: 'a'",
+               fixed = TRUE, all = FALSE)
+  expect_match(res$messages, "has an observer",
+               fixed = TRUE, all = FALSE)
 })
 
 
