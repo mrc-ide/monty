@@ -74,6 +74,9 @@ make_rmvnorm <- function(vcv) {
       }
       if (n == 1) {
         ret <- drop(rand) * r
+        if (m > 1 && attr(rng, "preserve_stream_dimension")) {
+          dim(ret) <- c(n, m)
+        }
       } else {
         ret <- vapply(seq_len(m), function(i) rand[, i] %*% r[, , i],
                       numeric(n))
