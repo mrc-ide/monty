@@ -196,10 +196,12 @@ test_that("can combine gradients where parameters do not agree", {
 
 test_that("can combine a stochastic and deterministic model", {
   ll <- ex_sir_filter_likelihood()
-  prior <- monty_dsl({
-    beta ~ Gamma(shape = 1, rate = 1 / 0.5)
-    gamma ~ Gamma(shape = 1, rate = 1 / 0.5)
-  })
+  prior_density <- function(x) {
+    dgamma(x[1], shape = 1, rate = 1 / 0.5, log = TRUE) +
+      dgamma(x[2], shape = 1, rate = 1 / 0.5, log = TRUE)
+  }
+  prior <- monty_model(list(parameters = c("beta", "gamma"),
+                            density = prior_density))
   post <- ll + prior
   expect_true(post$properties$is_stochastic)
 

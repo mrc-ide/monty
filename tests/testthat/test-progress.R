@@ -79,6 +79,19 @@ test_that("can format fancy", {
   expect_equal(mockery::mock_args(mock_update)[[1]],
                list(id = id, set = 5))
   expect_equal(e$n, c(5, 0, 0, 0))
+  
+  ## with one chain
+  f <- progress_bar_fancy(1, 100, TRUE, single_chain = TRUE)$update
+  id <- environment(f)$id
+  e <- environment(f)$e
+  
+  mock_update <- mockery::mock()
+  mockery::stub(f, "cli::cli_progress_update", mock_update)
+  f(1, 5)
+  mockery::expect_called(mock_update, 1)
+  expect_equal(mockery::mock_args(mock_update)[[1]],
+               list(id = id, set = 5))
+  expect_equal(e$n, 5)
 })
 
 
