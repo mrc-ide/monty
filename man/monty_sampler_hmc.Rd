@@ -7,7 +7,7 @@
 monty_sampler_hmc(
   epsilon = 0.015,
   n_integration_steps = 10,
-  vcv = NULL,
+  mass_matrix = NULL,
   debug = FALSE
 )
 }
@@ -16,8 +16,11 @@ monty_sampler_hmc(
 
 \item{n_integration_steps}{The number of HMC steps per step}
 
-\item{vcv}{A variance-covariance matrix for the momentum vector.
-The default uses an identity matrix.}
+\item{mass_matrix}{A variance-covariance matrix for the momentum vector.
+The default uses an identity matrix. An ideal choice might be the
+inverse of the target distribution's variance-covariance matrix, or
+the inverse of the diagonal of the target distribution's
+variance-covariance matrix}
 
 \item{debug}{Logical, indicating if we should save all
 intermediate points and their gradients.  This will add a vector

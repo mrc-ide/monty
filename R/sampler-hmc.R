@@ -7,8 +7,11 @@
 ##'
 ##' @param n_integration_steps The number of HMC steps per step
 ##'
-##' @param vcv A variance-covariance matrix for the momentum vector.
-##'   The default uses an identity matrix.
+##' @param mass_matrix A variance-covariance matrix for the momentum vector.
+##'   The default uses an identity matrix. An ideal choice might be the
+##'   inverse of the target distribution's variance-covariance matrix, or
+##'   the inverse of the diagonal of the target distribution's
+##'   variance-covariance matrix
 ##'
 ##' @param debug Logical, indicating if we should save all
 ##'   intermediate points and their gradients.  This will add a vector
@@ -21,12 +24,12 @@
 ##'
 ##' @export
 monty_sampler_hmc <- function(epsilon = 0.015, n_integration_steps = 10,
-                              vcv = NULL, debug = FALSE) {
-  if (!is.null(vcv)) {
-    check_vcv(vcv, call = environment())
-    vcv_inverse <- solve(vcv)
+                              mass_matrix = NULL, debug = FALSE) {
+  if (!is.null(mass_matrix)) {
+    check_vcv(mass_matrix, call = environment())
+    mass_matrix_inverse <- solve(mass_matrix)
   } else {
-    vcv_inverse <- NULL
+    mass_matrix_inverse <- NULL
   }
   assert_scalar_size(n_integration_steps, allow_zero = FALSE)
   assert_scalar_numeric(epsilon)
@@ -34,8 +37,8 @@ monty_sampler_hmc <- function(epsilon = 0.015, n_integration_steps = 10,
 
   control <- list(epsilon = epsilon,
                   n_integration_steps = n_integration_steps,
-                  vcv = vcv,
-                  vcv_inverse = vcv_inverse,
+                  mass_matrix = mass_matrix,
+                  mass_matrix_inverse = mass_matrix_inverse,
                   debug = debug)
 
   properties <- monty_sampler_properties(
@@ -80,7 +83,7 @@ sampler_hmc_step <- function(state_chain, state_sampler, control, model, rng) {
 
   ## Compute kinetic energy at the start; we'll compare with this later at
   ## the acceptance test.
-  energy0 <- hmc_kinetic_energy(v, control$vcv_inverse)
+  energy0 <- hmc_kinetic_energy(v, control$mass_matrix_inverse)
 
   
   ## Make a half step for momentum at the beginning
@@ -88,11 +91,11 @@ sampler_hmc_step <- function(state_chain, state_sampler, control, model, rng) {
 
   for (i in seq_len(control$n_integration_steps)) {
     ## Make a full step for the position
-    if (is.null(control$vcv_inverse)) {
-      ## vcv is identity matrix, so inverse is too
+    if (is.null(control$mass_matrix_inverse)) {
+      ## mass_matrix is identity matrix, so inverse is too
       theta <- theta + control$epsilon * v
     } else {
-      theta <- theta + control$epsilon * drop(control$vcv_inverse %*% v)
+      theta <- theta + control$epsilon * drop(control$mass_matrix_inverse %*% v)
     }
     pars <- state_sampler$transform$rn2model(theta)
     ## Make a full step for the momentum, except at end of trajectory
@@ -113,7 +116,7 @@ sampler_hmc_step <- function(state_chain, state_sampler, control, model, rng) {
   ## reference v again.
 
   density_next <- model$density(pars)
-  energy_next <- hmc_kinetic_energy(v, control$vcv_inverse)
+  energy_next <- hmc_kinetic_energy(v, control$mass_matrix_inverse)
 
   ## Accept or reject the state at end of trajectory, returning
   ## either the position at the end of the trajectory or the initial
@@ -195,14 +198,15 @@ sampler_hmc_details <- function(state, control) {
 
 
 hmc_momentum <- function(control, model, pars) {
-  if (is.null(control$vcv)) {
+  if (is.null(control$mass_matrix)) {
     n_pars <- length(model$parameters)
     sample_momentum <- function(rng) {
       monty_random_n_normal(n_pars, 0, 1, rng)
     }
   } else {
-    vcv <- sampler_validate_vcv(control$vcv, pars)
-    make_rmvnorm(vcv)
+    mass_matrix <- sampler_validate_vcv(control$mass_matrix, pars, 
+                                        "mass_matrix")
+    make_rmvnorm(mass_matrix)
   }
 }
 
@@ -339,18 +343,18 @@ dilogit_bounded <- function(x, a, b) {
 }
 
 
-hmc_kinetic_energy <- function(v, vcv_inverse) {
+hmc_kinetic_energy <- function(v, mass_matrix_inverse) {
   if (length(dim(v)) < 2) {
-    if (is.null(vcv_inverse)) {
+    if (is.null(mass_matrix_inverse)) {
       sum(v^2) / 2
     } else {
-      drop(t(v) %*% vcv_inverse %*% v) / 2
+      drop(t(v) %*% mass_matrix_inverse %*% v) / 2
     }
   } else {
-    if (is.null(vcv_inverse)) {
+    if (is.null(mass_matrix_inverse)) {
       colSums(v^2) / 2
     } else {
-      apply(v, 2, function (x) drop(t(x) %*% vcv_inverse %*% x) / 2)
+      apply(v, 2, function (x) drop(t(x) %*% mass_matrix_inverse %*% x) / 2)
     }
   }
 }
