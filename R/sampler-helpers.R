@@ -39,7 +39,7 @@ initialise_rng_state <- function(model, rng) {
 }
 
 
-sampler_validate_vcv <- function(vcv, pars, call = NULL) {
+sampler_validate_vcv <- function(vcv, pars, vcv_name = "vcv", call = NULL) {
   if (is.matrix(pars)) {
     n_sets <- ncol(pars)
     n_pars <- nrow(pars)
@@ -51,7 +51,7 @@ sampler_validate_vcv <- function(vcv, pars, call = NULL) {
   n_pars_vcv <- nrow(vcv)
   if (n_pars != n_pars_vcv) {
     cli::cli_abort(
-      "Incompatible length parameters ({n_pars}) and vcv ({n_pars_vcv})",
+      "Incompatible length parameters ({n_pars}) and {vcv_name} ({n_pars_vcv})",
       call = call)
   }
 
@@ -64,7 +64,7 @@ sampler_validate_vcv <- function(vcv, pars, call = NULL) {
     } else if (n_sets_vcv != n_sets) {
       cli::cli_abort(
         c(paste("Incompatible number of parameter sets ({n_sets}) and slices",
-                "in vcv ({n_sets_vcv})"),
+                "in {vcv_name} ({n_sets_vcv})"),
           i = paste("You configured the sampler to expect {n_sets_vcv}",
                     "parameter set{?s}, but {n_sets} parameter set{?s}",
                     "were provided when the sampler was initialised")),

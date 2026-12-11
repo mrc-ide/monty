@@ -46,7 +46,7 @@ test_that("can output debug traces", {
 })
 
 
-test_that("can use custom vcv", {
+test_that("can use custom mass_matrix", {
   m <- monty_example("gaussian", diag(2))
   set.seed(1)
   sampler1 <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10)
@@ -54,26 +54,26 @@ test_that("can use custom vcv", {
 
   set.seed(1)
   sampler2 <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10,
-                                  vcv = diag(2))
+                                  mass_matrix = diag(2))
   res2 <- monty_sample(m, sampler2, 30)
   expect_identical(res2, res1)
 
   set.seed(1)
   sampler3 <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10,
-                                  vcv = diag(2) * 0.5)
+                                  mass_matrix = diag(2) * 0.5)
   res3 <- monty_sample(m, sampler3, 30)
   expect_false(identical(res3, res1))
 })
 
 
-test_that("given vcv and parameters must be compatible", {
+test_that("given mass_matrix and parameters must be compatible", {
   m <- monty_example("gaussian", diag(2))
   set.seed(1)
   sampler <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10,
-                                 vcv = diag(3))
+                                 mass_matrix = diag(3))
   expect_error(
     monty_sample(m, sampler, 30),
-    "Incompatible length parameters (2) and vcv (3)",
+    "Incompatible length parameters (2) and mass_matrix (3)",
     fixed = TRUE)
 })
 
@@ -223,6 +223,21 @@ test_that("can't use hmc with stochastic models", {
 
 
 test_that("can run hmc model simultaneously", {
+  # 1d example
+  m <- ex_simple_gamma1()
+  sampler <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10,
+                               mass_matrix = matrix(10))
+  
+  set.seed(1)
+  res1 <- monty_sample(m, sampler, 200, n_chains = 3)
+  
+  set.seed(1)
+  runner <- monty_runner_simultaneous()
+  res2 <- monty_sample(m, sampler, 200, n_chains = 3, runner = runner)
+  expect_equal(res1, res2)
+  
+  
+  # 2d example
   m <- monty_example("banana")
   sampler <- monty_sampler_hmc(epsilon = 0.1, n_integration_steps = 10)
   runner <- monty_runner_simultaneous()

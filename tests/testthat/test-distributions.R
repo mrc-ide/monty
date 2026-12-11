@@ -50,11 +50,11 @@ test_that("Can draw samples from many single-variable MVNs", {
   r2 <- monty_rng_create(seed = 42, n_streams = 4)
   vcv <- array(1, c(1, 1, 4))
   expect_equal(make_rmvnorm(vcv)(r2),
-               monty_random_normal(0, 1, r1))
+               array(monty_random_normal(0, 1, r1), c(1, 4)))
   expect_equal(make_rmvnorm(0.1 * vcv)(r2),
-               monty_random_normal(0, 1, r1) * sqrt(0.1))
+               array(monty_random_normal(0, 1, r1) * sqrt(0.1), c(1, 4)))
   expect_equal(make_rmvnorm(0.1 * 1:4 * vcv)(r2),
-               monty_random_normal(0, 1, r1) * sqrt(0.1 * 1:4))
+               array(monty_random_normal(0, 1, r1) * sqrt(0.1 * 1:4), c(1, 4)))
 })
 
 
@@ -64,11 +64,11 @@ test_that("Can draw samples from many centred single-variable MVNs", {
   vcv <- array(1, c(1, 1, 4))
 
   expect_equal(make_rmvnorm(vcv)(r2),
-               monty_random_normal(0, 1, r1))
+               array(monty_random_normal(0, 1, r1), c(1, 4)))
   expect_equal(make_rmvnorm(0.1 * vcv)(r2),
-               monty_random_normal(0, 1, r1) * sqrt(0.1))
+               array(monty_random_normal(0, 1, r1) * sqrt(0.1), c(1, 4)))
   expect_equal(make_rmvnorm(0.1 * 1:4 * vcv)(r2),
-               monty_random_normal(0, 1, r1) * sqrt(0.1 * 1:4))
+               array(monty_random_normal(0, 1, r1) * sqrt(0.1 * 1:4), c(1, 4)))
 })
 
 
